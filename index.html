@@ -1020,6 +1020,8 @@
     let gestureTargetTime = 0;
     let unreadChatCount = 0;
     let chatToastTimer = null;
+    // Ids of chat packets already rendered — a duplicated delivery shows once.
+    const seenChatIds = new Set();
 
     // Set false to silence diagnostic logs after testing.
     const CINESYNC_DEBUG = new URLSearchParams(location.search).has('debug');
@@ -1214,13 +1216,20 @@
         }
       });
     
+      // PeerJS re-emits "open" after every signaling reconnect, so the ready
+      // callback must run exactly once. Otherwise room handlers get attached
+      // again on each reconnect and every chat message arrives N times.
+      let readyFired = false;
       peer.on("open", (id) => {
         console.log("PeerJS signaling connected. Peer ID:", id);
         syncDebug('peer-open', { id });
         startPeerKeepAlive();
-      
-        if (onReadyCallback) {
-          onReadyCallback(id);
+
+        if (!readyFired) {
+          readyFired = true;
+          if (onReadyCallback) {
+            onReadyCallback(id);
+          }
         }
       });
     
@@ -1328,7 +1337,15 @@
       syncDebug('incoming-connection', { remotePeerId: conn.peer });
       conn.on('open', () => {
         syncDebug('incoming-connection-open', { remotePeerId: conn.peer });
-        activeConnections.push(conn);
+
+        // Never track two live connections from the same peer (a rejoin after a
+        // drop would otherwise make every broadcast reach them twice).
+        const stale = activeConnections.filter(c => c !== conn && c.peer === conn.peer);
+        if (stale.length) {
+          stale.forEach(c => { try { c.close(); } catch (e) {} });
+          activeConnections = activeConnections.filter(c => !stale.includes(c));
+        }
+        if (!activeConnections.includes(conn)) activeConnections.push(conn);
         setupConnectionListeners(conn);
 
         conn.send({
@@ -1340,6 +1357,8 @@
     }
 
     function setupConnectionListeners(conn) {
+      if (conn._cineWired) return; // never attach data/close handlers twice
+      conn._cineWired = true;
       syncDebug('listeners-attached', { remotePeerId: conn.peer });
       if (!isHost) { sendPing(); clearInterval(pingInterval); pingInterval = setInterval(sendPing, 3000); }
       conn.on('data', (data) => {
@@ -1363,11 +1382,13 @@
       switch (data.type) {
         case 'USER_JOIN':
           if (isHost) {
-            const newUser = { ...data.user, peerConnId: senderConn.peer, isHost: false };
-            peersList.push(newUser);
-            broadcastData({ type: 'PEERS_UPDATE', peers: peersList });
-            renderParticipants();
-            appendSystemChatMessage(`${newUser.name} joined room 🎉`);
+            if (!peersList.some(p => p.peerConnId === senderConn.peer)) {
+              const newUser = { ...data.user, peerConnId: senderConn.peer, isHost: false };
+              peersList.push(newUser);
+              broadcastData({ type: 'PEERS_UPDATE', peers: peersList });
+              renderParticipants();
+              appendSystemChatMessage(`${newUser.name} joined room 🎉`);
+            }
           }
           break;
 
@@ -1408,10 +1429,17 @@
           handlePong(data);
           break;
 
-        case 'CHAT_MSG':
+        case 'CHAT_MSG': {
+          const msgId = data.msg?.msgId;
+          if (msgId) {
+            if (seenChatIds.has(msgId)) break; // same packet delivered twice — render once
+            seenChatIds.add(msgId);
+            if (seenChatIds.size > 300) seenChatIds.delete(seenChatIds.values().next().value);
+          }
           appendChatMessage(data.msg);
           if (isHost) broadcastData(data, senderConn);
           break;
+        }
 
         case 'EMOJI_REACTION':
           syncDebug('reaction-received', { emoji: data.emoji, senderId: data.senderId, x: data.x, y: data.y });
@@ -1426,12 +1454,11 @@
       if (data?.type !== 'HOST_HEARTBEAT') syncDebug('message-broadcast', {
         type: data?.type, action: data?.action, excludePeer: excludeConn?.peer || null
       });
+      const sentTo = new Set(); // one copy per peer, never per connection entry
       activeConnections.forEach(conn => {
-        if (conn !== excludeConn && conn.open) {
-          conn.send(data);
-        } else if (conn !== excludeConn && !conn.open) {
-          console.warn('[CineSync] Skipping message for closed connection.', { type: data?.type, peer: conn.peer });
-        }
+        if (conn === excludeConn || !conn.open || sentTo.has(conn.peer)) return;
+        sentTo.add(conn.peer);
+        conn.send(data);
       });
     }
 
@@ -2544,6 +2571,7 @@
       if (!text) return;
 
       const msg = {
+        msgId: myProfile.id + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
         senderId: myProfile.id,
         senderName: myProfile.name,
         color: myProfile.color,
