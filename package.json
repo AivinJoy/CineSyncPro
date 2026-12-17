@@ -1,5 +1,6 @@
 {
   "scripts": {
+    "start": "npx -y serve -l 5173 .",
     "build:css": "tailwindcss -i ./src/input.css -o ./assets/tailwind.css --minify"
   },
   "devDependencies": {

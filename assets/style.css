@@ -1,0 +1,466 @@
+/* CineSync Pro — app styles (extracted from index.html). Loaded after
+   assets/tailwind.css, so it keeps the same cascade position it had inline. */
+
+html {
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: #020617;
+      color: #f8fafc;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    main {
+      min-height: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.8);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.4);
+      border-radius: 9999px;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card-hover {
+      transition: all 0.25s ease;
+    }
+    .glass-card-hover:hover {
+      border-color: rgba(99, 102, 241, 0.4);
+      box-shadow: 0 8px 32px -8px rgba(79, 70, 229, 0.25);
+    }
+
+    #subtitleOverlay {
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      transition: all 0.15s ease-out;
+    }
+
+    .drag-active {
+      border-color: #6366f1 !important;
+      background: rgba(99, 102, 241, 0.12) !important;
+    }
+
+    .no-select {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .progress-bar-fill {
+      background: linear-gradient(90deg, #06b6d4 0%, #6366f1 50%, #a855f7 100%);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.65), 0 0 4px rgba(99, 102, 241, 0.9);
+    }
+
+    input[type=range].custom-progress-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #a855f7;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 1);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type=range].custom-progress-range::-webkit-slider-thumb:hover {
+      transform: scale(1.35);
+      background: #06b6d4;
+    }
+    
+    /* Mobile layout and VLC-style touch controls */
+    @media (max-width: 639px) {
+      #roomScreen {
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        height: auto;
+        overflow: visible;
+      }
+    
+      /* Give the upload screen enough room for its buttons. */
+      #videoContainer:not(.has-video) {
+        width: 100%;
+        aspect-ratio: auto;
+        height: auto;
+        min-height: min(58dvh, 440px);
+        flex: 0 0 auto;
+      }
+    
+      /* Once a movie is loaded, use a normal 16:9 player. */
+      #videoContainer.has-video {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        height: auto;
+        min-height: 0;
+        flex: 0 0 auto;
+      }
+    
+      #videoPlayer {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        object-fit: contain;
+      }
+
+      #noVideoOverlay {
+        padding: 10px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #dropZone {
+        width: 100%;
+        max-width: 100%;
+        padding: 14px;
+        gap: 10px;
+        border-radius: 16px;
+      }
+
+      #dropZone h3 {
+        font-size: 15px;
+      }
+
+      #dropZone p {
+        font-size: 11px;
+      }
+
+      #videoControls {
+        padding: 8px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+      }
+
+      #videoControls > div:last-child {
+        gap: 6px;
+      }
+
+      #videoControls select {
+        max-width: 100px;
+        min-width: 0;
+        font-size: 11px;
+      }
+
+      #videoControls button,
+      #videoControls input[type="range"],
+      #videoControls select {
+        touch-action: manipulation;
+      }
+
+      #seekBarContainer {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        margin-bottom: 6px;
+      }
+
+      #roomHeaderInfo {
+        gap: 4px;
+        padding: 4px 6px;
+      }
+
+      #roomHeaderInfo #syncStatusText {
+        font-size: 9px;
+      }
+    }
+
+
+    /* Player hardening: prevent page gestures from competing with media gestures. */
+
+    #videoContainer {
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-tap-highlight-color: transparent;
+      isolation: isolate;
+      contain: layout paint;
+    }
+    #videoContainer, #videoContainer * {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #videoContainer input, #videoContainer select, #videoContainer button {
+      touch-action: manipulation;
+    }
+    #videoPlayer, #hudOverlay, #reactionLayer, #subtitleOverlay, #brightnessOverlay {
+      transform: translateZ(0);
+      backface-visibility: hidden;
+    }
+    #brightnessOverlay {
+      position: absolute; inset: 0; z-index: 10; pointer-events: none;
+      background: #000; opacity: 0; transition: opacity 50ms linear;
+    }
+    #videoControls, #hudOverlay, #subtitleOverlay, #reactionLayer,
+    #noVideoOverlay, #fullscreenReactions, #reactionTrayToggle, #reactionTray {
+      padding-bottom: max(0px, env(safe-area-inset-bottom));
+    }
+    #videoContainer:fullscreen {
+      width: 100vw; height: 100dvh; max-height: none; min-height: 0;
+      background: #000; aspect-ratio: auto; border-radius: 0;
+    }
+    #videoContainer:fullscreen #videoPlayer { max-height: none; width: 100%; height: 100%; object-fit: contain; }
+    #videoContainer:fullscreen #videoControls { padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    #videoContainer:fullscreen #subtitleOverlay { bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4rem)); }
+    #videoContainer:fullscreen #fullscreenReactions { display: none; }
+    .reaction-tray-toggle {
+      position: absolute; z-index: 55; top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right)); width: 42px; height: 42px;
+      border: 1px solid rgba(255,255,255,.18); border-radius: 14px;
+      color: #fff; background: rgba(2,6,23,.78); 
+      display: flex; align-items: center; justify-content: center;
+    }
+    .reaction-tray {
+      position: absolute; z-index: 54; top: max(60px, calc(env(safe-area-inset-top) + 52px));
+      right: max(12px, env(safe-area-inset-right)); width: min(290px, calc(100% - 24px));
+      max-height: min(70%, 520px); overflow: auto; padding: 14px;
+      border: 1px solid rgba(148,163,184,.24); border-radius: 18px;
+      color: #e2e8f0; background: rgba(2,6,23,.88); 
+      transform: translateX(calc(100% + 24px)); opacity: 0; pointer-events: none;
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+    .reaction-tray.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    .reaction-tray-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .reaction-tray-head button { font-size:24px; line-height:1; padding:0 5px; color:#94a3b8; }
+    .reaction-tray section { margin-top:12px; }
+    .reaction-tray h4 { font-size:11px; font-weight:700; letter-spacing:.04em; color:#a5b4fc; margin-bottom:7px; }
+    .reaction-pack { display:flex; flex-wrap:wrap; gap:6px; }
+    .reaction-pack button { font-size:22px; padding:5px 8px; border-radius:10px; background:rgba(30,41,59,.8); }
+    .reaction-pack button:active { transform:scale(.92); }
+    .floating-reaction {
+      position:absolute; bottom:var(--y, 8%); left:var(--x); font-size:clamp(28px,5vw,48px);
+      will-change:transform, opacity; 
+      filter:drop-shadow(0 3px 8px rgba(0,0,0,.45));
+    }
+    @keyframes reaction-rise {
+      0% { transform:translate3d(0,0,0) scale(.75) rotate(-8deg); opacity:0; }
+      12% { opacity:1; }
+      100% { transform:translate3d(var(--drift),-70%,0) scale(1.18) rotate(12deg); opacity:0; }
+    }
+    @media (max-width:639px) {
+      #videoContainer { touch-action: pan-y; }
+      #videoContainer:fullscreen #videoControls { gap:8px; }
+      #videoContainer:fullscreen #videoControls > div:last-child { flex-wrap:wrap; justify-content:flex-end; }
+      #videoContainer:fullscreen #videoControls select { max-width: min(27vw,120px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      
+      .reaction-tray { transition:none; }
+    }
+
+
+
+    /* Keep floating reactions above the video even when Tailwind is rebuilt. */
+    #reactionLayer { position:absolute; inset:0; z-index:46; pointer-events:none; overflow:hidden; isolation:isolate; }
+    .floating-reaction { position:absolute; z-index:47; bottom:var(--y, 8%); left:var(--x, 50%); font-size:clamp(32px,5vw,52px); line-height:1; pointer-events:none; text-shadow:0 2px 12px rgba(0,0,0,.9); }
+    #videoContainer:fullscreen #reactionLayer, #videoContainer:-webkit-full-screen #reactionLayer { z-index:46; }
+    #videoContainer:fullscreen .fullscreen-chat-toast, #videoContainer:-webkit-full-screen .fullscreen-chat-toast { z-index:70; }
+    .fullscreen-chat-toast { position:absolute; z-index:70; top:max(16px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(420px, calc(100% - 120px)); display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid rgba(129,140,248,.4); border-radius:16px; background:rgba(2,6,23,.9); color:#f8fafc; box-shadow:0 12px 40px rgba(0,0,0,.45);  opacity:0; translate:0 -8px; transition:opacity 180ms ease, translate 180ms ease; pointer-events:none; }
+    .fullscreen-chat-toast.visible { opacity:1; translate:0 0; }
+    .fullscreen-chat-toast[hidden] { display:none; }
+    .chat-toast-icon { width:34px; height:34px; flex:0 0 34px; display:grid; place-items:center; border-radius:11px; background:rgba(99,102,241,.22); color:#c7d2fe; }
+    .chat-toast-copy { display:flex; flex-direction:column; min-width:0; gap:2px; }
+    .chat-toast-copy strong { font-size:11px; color:#c7d2fe; }
+    .chat-toast-copy span { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #tabChatBtn { position:relative; }
+    .chat-unread-badge { min-width:17px; height:17px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:#f43f5e; color:white; font-size:10px; font-weight:800; line-height:1; box-shadow:0 0 0 2px #020617; }
+    @media (prefers-reduced-motion: reduce) { .fullscreen-chat-toast { transition:none; } }
+
+    /* Responsive page flow: scrolling belongs to the document on small screens. */
+    html, body { height: auto; min-height: 100%; overflow-x: clip; overflow-y: auto; }
+    body { min-height: 100dvh; }
+    #roomScreen { height: auto; min-height: 0; overflow: visible; }
+    #videoContainer { flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 9; contain: layout paint; }
+    #videoContainer.has-video { aspect-ratio: 16 / 9; }
+    #videoPlayer { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+    #reactionTrayToggle { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); border: 0; background: transparent; box-shadow: none; backdrop-filter: none; width: 44px; height: 44px; font-size: 20px; }
+    #reactionTray { top: auto; bottom: max(68px, calc(env(safe-area-inset-bottom) + 58px)); right: max(12px, env(safe-area-inset-right)); max-height: min(70%, 520px); }
+    #reactionTrayToggle:focus-visible, #reactionTray button:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+    #reactionTray[aria-hidden="true"] { visibility: hidden; }
+    #reactionTray.open { visibility: visible; }
+    #videoContainer:fullscreen #reactionTrayToggle,
+    #videoContainer:fullscreen #reactionTray,
+    #videoContainer:fullscreen #fullscreenReactions { display: none; }
+    #videoContainer:fullscreen.controls-visible #reactionTrayToggle { display: flex; }
+    #videoContainer:fullscreen.controls-visible #reactionTray.open { display: block; }
+    #videoContainer:fullscreen.controls-visible #reactionTray { display: block; }
+    #videoContainer:fullscreen:not(.controls-visible) #reactionTrayToggle,
+    #videoContainer:fullscreen:not(.controls-visible) #reactionTray { opacity: 0; visibility: hidden; pointer-events: none; }
+    @media (min-width: 1024px) {
+      #roomScreen { display: flex; flex-direction: row; align-items: flex-start; }
+      #videoContainer { flex: 1 1 auto; min-width: 0; }
+    }
+    @media (max-width: 1023px) {
+      #roomScreen { flex-direction: column; }
+      #videoContainer { min-height: 0; }
+      #videoControls > div:last-child { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reaction-tray { transition-duration: 0.01ms; }
+      
+    }
+
+
+    /* Player interaction fixes */
+    #videoContainer { position: relative; overflow: hidden; }
+    #videoControls { z-index: 45; }
+    #seekBarContainer { touch-action: pan-x; }
+    #seekBar {
+      display: block; opacity: 1 !important; appearance: none; -webkit-appearance: none;
+      height: 18px; margin: 0; background: transparent; cursor: pointer;
+      touch-action: pan-x; pointer-events: auto;
+    }
+    #seekBar::-webkit-slider-runnable-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,.35); }
+    #seekBar::-moz-range-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,.35); }
+    #seekBar::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; margin-top:-4px; border-radius:50%; background:#fff; border:2px solid #a855f7; box-shadow:0 0 8px rgba(168,85,247,.7); }
+    #seekBar::-moz-range-thumb { width:11px; height:11px; border-radius:50%; background:#fff; border:2px solid #a855f7; }
+    #volumeSlider { appearance:none; -webkit-appearance:none; accent-color:#818cf8; cursor:pointer; touch-action:pan-x; min-width:72px; height:14px; border-radius:999px; background:linear-gradient(to right,#818cf8 0%,#6366f1 var(--volume-percent,100%),#334155 var(--volume-percent,100%),#334155 100%); outline:none; }
+    #volumeSlider::-webkit-slider-runnable-track { height:4px; border-radius:999px; background:transparent; }
+    #volumeSlider::-moz-range-track { height:4px; border-radius:999px; background:transparent; }
+    #volumeSlider::-webkit-slider-thumb { -webkit-appearance:none; width:12px; height:12px; margin-top:-4px; border-radius:50%; background:#fff; border:2px solid #818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.18); }
+    #volumeSlider::-moz-range-thumb { width:12px; height:12px; border-radius:50%; background:#fff; border:2px solid #818cf8; box-shadow:0 0 0 3px rgba(129,140,248,.18); }
+    .reaction-tray-toggle {
+      z-index: 46; top:auto !important; bottom:84px !important; right:16px !important;
+      width:40px !important; height:40px !important; border:1px solid rgba(255,255,255,.2) !important;
+      border-radius:50% !important; background:rgba(2,6,23,.85) !important;
+      box-shadow:0 4px 18px rgba(0,0,0,.35) !important; 
+    }
+    .reaction-tray {
+      z-index:47; top:auto !important; bottom:132px !important; right:12px !important;
+      max-height:min(65%,480px);
+    }
+    #videoContainer:not(.has-video) #reactionTrayToggle,
+    #videoContainer:not(.has-video) #reactionTray { display:none; }
+    #videoContainer:fullscreen .reaction-tray-toggle { bottom:100px !important; }
+    #videoContainer:fullscreen .reaction-tray { bottom:148px !important; }
+
+    /* Mobile VLC-style overlay: controls fade away, top actions follow the same state. */
+    #videoControls { transition: opacity 220ms ease, transform 220ms ease; }
+    #videoControls.opacity-0 { opacity: 0; transform: translateY(8px); }
+    .mobile-player-leave {
+      display: none; position: absolute; z-index: 60; top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left)); align-items: center; gap: 7px;
+      min-height: 38px; padding: 0 12px; border-radius: 999px;
+      color: #fff; font-size: 12px; font-weight: 700;
+      border: 1px solid rgba(255,255,255,.22); background: rgba(2,6,23,.78);
+       box-shadow: 0 4px 16px rgba(0,0,0,.25);
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 220ms ease, visibility 220ms ease;
+    }
+    #videoContainer.has-video.controls-visible .mobile-player-leave {
+      opacity: 1; visibility: visible; pointer-events: auto;
+    }
+    #videoContainer:fullscreen .mobile-player-leave {
+      display: inline-flex; top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+    }
+    #videoContainer:fullscreen:not(.controls-visible) .mobile-player-leave {
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+    @media (max-width: 767px) {
+      .mobile-player-leave { display: inline-flex; }
+      #videoContainer:fullscreen #videoControls {
+        padding-bottom: max(18px, env(safe-area-inset-bottom));
+      }
+      #videoContainer:fullscreen #seekBarContainer { margin-bottom: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #videoControls, .mobile-player-leave { transition-duration: 0.01ms; }
+    }
+
+    @media (min-width:768px) {
+      #videoContainer { position:relative; align-self:flex-start; }
+      #roomScreen { position:relative; }
+      #videoPlayer { position:relative; }
+      #seekBar { opacity:1 !important; }
+    }
+  
+    /* --- Production fixes --- */
+    @media (min-width: 1024px) {
+      /* flex:none matters: Tailwind's flex-1 on #roomScreen would otherwise override this height. */
+      #roomScreen:not(.hidden) { flex: none; height: calc(100dvh - 65px); align-items: stretch; overflow: hidden; }
+      #stagePane, #sidePane { height: auto; min-height: 0; overflow: hidden; }
+      #videoContainer, #videoContainer.has-video { flex: 1 1 0; min-height: 0; width: 100%; aspect-ratio: auto; align-self: stretch; }
+      #tabChatContent, #tabUsersContent { min-height: 0; }
+    }
+    @keyframes chatFlash { from { background: rgba(99,102,241,.4); } to { background: transparent; } }
+    .chat-flash { animation: chatFlash 1.6s ease-out; border-radius: 12px; }
+    #seekBarFill { transition: none; }
+  
+    /* --- Mobile + reaction-button fixes --- */
+    html { overflow-x: hidden; }
+    .reaction-tray-toggle { transition: opacity 220ms ease, visibility 220ms; }
+    #videoContainer:not(.controls-visible) .reaction-tray-toggle,
+    #videoContainer:not(.controls-visible) .reaction-tray {
+      opacity: 0 !important; visibility: hidden !important; pointer-events: none !important;
+    }
+    @media (max-width: 1023px) {
+      /* top-right, mirroring the Leave button, so it never covers the seek bar */
+      #videoContainer #reactionTrayToggle {
+        top: max(10px, env(safe-area-inset-top)) !important; bottom: auto !important;
+        right: max(10px, env(safe-area-inset-right)) !important; width: 42px !important; height: 42px !important;
+      }
+      #videoContainer #reactionTray {
+        top: calc(max(10px, env(safe-area-inset-top)) + 52px) !important; bottom: auto !important;
+        right: max(10px, env(safe-area-inset-right)) !important; max-height: calc(100% - 76px) !important;
+      }
+      /* no empty black band under the toolbar: chat takes the remaining height instead */
+      #stagePane { flex: 0 0 auto; }
+      #sidePane { flex: 1 1 auto; height: auto; min-height: 380px; max-height: 75dvh; overflow: hidden; }
+    }
+    @media (max-width: 639px) {
+      header.glass-card { padding-left: 10px; padding-right: 10px; gap: 8px; }
+      header #roomHeaderInfo { flex: 1 1 auto; min-width: 0; justify-content: center; gap: 6px; padding: 4px 8px; }
+      header #displayRoomCode { white-space: nowrap; font-size: 11px; }
+      header #leaveRoomBtn { flex: 0 0 auto; padding: 8px 11px; }
+      header #profileModalBtn { flex: 0 0 auto; }
+      /* inside a room: logo icon only and avatar only, so everything fits on one line */
+      header:has(#roomHeaderInfo:not(.hidden)) #navLogo { flex: 0 0 auto; }
+      header:has(#roomHeaderInfo:not(.hidden)) #navLogo > div:last-child { display: none; }
+      header:has(#roomHeaderInfo:not(.hidden)) #navUserName,
+      header:has(#roomHeaderInfo:not(.hidden)) #profileModalBtn .fa-gear { display: none; }
+    }
+  
+    /* --- Phones (portrait): control panel sits under the picture, not over it --- */
+    #videoContainer.has-video:fullscreen { touch-action: none; } /* fullscreen only: the player gets every swipe. In portrait the page scrolls normally. */
+    @media (max-width: 1023px) and (orientation: portrait) {
+      #videoContainer.has-video:not(:fullscreen) {
+        overflow: visible !important; contain: layout; margin-bottom: var(--ctrl-h, 0px);
+      }
+      #videoContainer.has-video:not(:fullscreen) #videoControls {
+        top: 100%; bottom: auto; background: #0b1220; padding: 10px 12px 12px;
+        opacity: 1 !important; pointer-events: auto !important; transform: none !important;
+      }
+    }
+
+    /* --- Mobile browser polish --- */
+    /* Toasts must clear the notch in landscape. */
+    #toastContainer {
+      top: max(1.25rem, env(safe-area-inset-top));
+      right: max(1.25rem, env(safe-area-inset-right));
+    }
+    /* iOS Safari zooms the whole page when focusing an input with font-size
+       below 16px — that made tapping the chat input feel broken on iPhones.
+       The id selectors outrank Tailwind's text-xs. */
+    @media (pointer: coarse) {
+      #chatInput, #joinRoomCodeInput, #editNicknameInput {
+        font-size: 16px;
+      }
+    }
