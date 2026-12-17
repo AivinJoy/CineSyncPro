@@ -18,8 +18,8 @@ function handleGestureStart(x, y) {
   const width = rect.width;
   G.touchStartX = x;
   G.touchStartY = y;
-  S.initialGestureTime = Number.isFinite(videoPlayer.currentTime) ? videoPlayer.currentTime : 0;
-  S.gestureTargetTime = S.initialGestureTime;
+  G.initialGestureTime = Number.isFinite(videoPlayer.currentTime) ? videoPlayer.currentTime : 0;
+  S.gestureTargetTime = G.initialGestureTime;
   G.isDraggingGesture = false;
 
   // Classify Screen Zones: Left (0-40%), Center (40-60%), Right (60-100%)
@@ -48,8 +48,8 @@ function handleGestureMove(x, y) {
     if (!Number.isFinite(d) || d <= 0) return;
     G.gestureZone = 'seek';
     const span = Math.min(d, SWIPE_SEEK_WIDTH_SECONDS);
-    S.gestureTargetTime = Math.max(0, Math.min(d, S.initialGestureTime + (deltaX / Math.max(1, rect.width)) * span));
-    const offset = Math.round(S.gestureTargetTime - S.initialGestureTime);
+    S.gestureTargetTime = Math.max(0, Math.min(d, G.initialGestureTime + (deltaX / Math.max(1, rect.width)) * span));
+    const offset = Math.round(S.gestureTargetTime - G.initialGestureTime);
     showVLCVisualHUD(offset < 0 ? 'fa-backward' : 'fa-forward',
       `${offset > 0 ? '+' : ''}${offset}s  (${formatTime(S.gestureTargetTime)})`, (S.gestureTargetTime / d) * 100);
     return;
@@ -88,15 +88,10 @@ function handleGestureEnd() {
   G.isDraggingGesture = false;
   G.gestureAxis = null;
   if (!zone) return;
-  // Outside fullscreen (portrait) a tap only shows/hides the overlay buttons; swipes and double-taps are fullscreen-only.
-  if (!document.fullscreenElement) {
-    togglePlaybackControls();
-    return;
-  }
 
   if (wasDragging) {
-    // A horizontal swipe is committed once, on release.
-    if (zone === 'seek' && Number.isFinite(S.gestureTargetTime) && Math.abs(S.gestureTargetTime - S.initialGestureTime) >= 1) {
+    // A horizontal swipe is committed once, on release (works inline AND fullscreen).
+    if (zone === 'seek' && Number.isFinite(S.gestureTargetTime) && Math.abs(S.gestureTargetTime - G.initialGestureTime) >= 1) {
       videoPlayer.currentTime = S.gestureTargetTime;
       emitPlaybackAction('SEEK', { currentTime: S.gestureTargetTime });
     }
@@ -159,17 +154,21 @@ videoContainer.addEventListener('touchstart', (e) => {
   }
 }, { passive: true });
 
+// Gestures run on the video surface everywhere (VLC-style) — fullscreen AND
+// inline. Once a drag is classified, we claim the touch so the page doesn't scroll.
 videoContainer.addEventListener('touchmove', (e) => {
-  if (G.mobileGestureDevice && document.fullscreenElement && e.touches.length === 1 && G.gestureZone) {
+  if (G.mobileGestureDevice && e.touches.length === 1 && G.gestureZone) {
     handleGestureMove(e.touches[0].clientX, e.touches[0].clientY);
+    if (G.isDraggingGesture && e.cancelable) e.preventDefault();
   }
-}, { passive: true });
+}, { passive: false });
 
 videoContainer.addEventListener('touchend', (e) => {
   G.lastTouchEndAt = Date.now();
   if (!G.mobileGestureDevice || !G.gestureZone) return;
+  const wasDragging = G.isDraggingGesture;
   // Stops the browser's follow-up synthetic click/dblclick, which used to seek a second time (+20s per double-tap).
-  if (e.cancelable && document.fullscreenElement) e.preventDefault();
+  if (e.cancelable && (document.fullscreenElement || wasDragging)) e.preventDefault();
   handleGestureEnd();
 });
 // Android cancels a touch when it takes over: reset instead of leaving a gesture half-open.

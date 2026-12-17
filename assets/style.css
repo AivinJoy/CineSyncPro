@@ -192,6 +192,10 @@ html {
       isolation: isolate;
       contain: layout paint;
     }
+    /* Once a movie is loaded, the player surface owns every touch — VLC-style
+       gestures work fullscreen AND inline. Page scrolling happens outside the
+       video (sidebar/toolbar area), never by dragging the picture itself. */
+    #videoContainer.has-video { touch-action: none; }
     #videoContainer, #videoContainer * {
       -webkit-touch-callout: none;
       -webkit-user-select: none;
@@ -209,7 +213,7 @@ html {
       background: #000; opacity: 0; transition: opacity 50ms linear;
     }
     #videoControls, #hudOverlay, #subtitleOverlay, #reactionLayer,
-    #noVideoOverlay, #fullscreenReactions, #reactionTrayToggle, #reactionTray {
+    #noVideoOverlay, #fullscreenReactions {
       padding-bottom: max(0px, env(safe-area-inset-bottom));
     }
     #videoContainer:fullscreen {
@@ -224,7 +228,8 @@ html {
       position: absolute; z-index: 55; top: max(12px, env(safe-area-inset-top));
       right: max(12px, env(safe-area-inset-right)); width: 42px; height: 42px;
       border: 1px solid rgba(255,255,255,.18); border-radius: 14px;
-      color: #fff; background: rgba(2,6,23,.78); 
+      color: #fff; background: rgba(2,6,23,.78);
+      padding: 0; /* keep the smiley dead-center: no safe-area padding sneaking in */
       display: flex; align-items: center; justify-content: center;
     }
     .reaction-tray {
