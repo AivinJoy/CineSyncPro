@@ -33,6 +33,29 @@ chatForm.addEventListener('submit', (e) => {
   else sendToHost(payload);
 });
 
+// ---- Mobile keyboard: keep the composer visible while typing ----
+// The chat input sits at the very bottom of the document, and the page usually
+// can't scroll far enough on its own once the virtual keyboard covers the
+// lower half — so the input and send button end up hidden. While typing, we
+// reserve scroll space equal to the keyboard height and center the composer
+// in the visible area; the space is released on blur.
+const viewport = window.visualViewport;
+if (viewport) {
+  const syncKeyboardSpace = () => {
+    const typing = document.activeElement === chatInput;
+    const keyboardHeight = Math.round(window.innerHeight - viewport.height);
+    if (typing && keyboardHeight > 100) {
+      document.body.style.paddingBottom = `${keyboardHeight}px`;
+      requestAnimationFrame(() => chatForm.scrollIntoView({ block: 'center', behavior: 'auto' }));
+    } else if (!typing) {
+      document.body.style.paddingBottom = '';
+    }
+  };
+  viewport.addEventListener('resize', syncKeyboardSpace);
+  chatInput.addEventListener('focus', () => setTimeout(syncKeyboardSpace, 60));
+  chatInput.addEventListener('blur', () => { document.body.style.paddingBottom = ''; });
+}
+
 function appendChatMessage(raw) {
   // Normalize peer-supplied fields before they touch the DOM.
   const msg = {
